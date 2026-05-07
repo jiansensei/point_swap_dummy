@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Classroom Monitor</title>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        margin: 0;
+        background-color: #2c3e50;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        color: white;
+      }
+      .header {
+        display: flex;
+        justify-content: center;
+        padding: 10px;
+        gap: 20px;
+        background: #1a252f;
+        height: 60px;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+      }
+      .nav-btn {
+        padding: 10px 25px;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+        background: #34495e;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        transition: 0.3s;
+      }
+      .nav-btn:hover {
+        background: #1abc9c;
+      }
+      .view {
+        display: none;
+        padding: 20px;
+        width: 100%;
+        height: calc(100vh - 80px);
+        box-sizing: border-box;
+        flex-direction: column;
+        align-items: center;
+        overflow-y: auto;
+      }
+      .view.active {
+        display: flex;
+      }
+
+      #word-pool-section {
+        width: 100%;
+        max-width: 1200px;
+        margin-bottom: 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .japanese-meaning {
+        color: #ffffff;
+        font-size: 48px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 20px;
+      }
+      .scrambled-container {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .scrambled-word {
+        background: #1abc9c;
+        color: white;
+        padding: 12px 30px;
+        font-size: 32px;
+        font-weight: bold;
+        border-radius: 50px;
+        border: 3px solid #ffffff;
+      }
+      /* Container that holds Sidebar + Main Content */
+      .activity-layout {
+        display: flex;
+        flex-direction: row; /* Forces horizontal layout */
+        width: 100%;
+        height: 100%;
+      }
+      /* Main Content Area */
+      .main-activity-area {
+        flex: 1; /* Takes all remaining space */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow-y: auto;
+        padding: 20px;
+      }
+
+      #classroom-container,
+      #classroom-container-v2 {
+        width: 100%;
+        max-width: 900px;
+        padding: 20px;
+        border: 2px solid #34495e;
+        border-radius: 10px;
+        background: #ecf0f1;
+        margin-top: 10px;
+      }
+      .row-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        margin-bottom: 15px;
+      }
+      .desk-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 20px;
+        padding: 10px;
+      }
+      .desk-pair {
+        display: flex;
+        gap: 10px;
+        padding: 5px;
+        border: 1px solid #bdc3c7;
+        border-radius: 10px;
+      }
+      .slot {
+        width: 70px;
+        height: 70px;
+        border: 2px dashed #95a5a6;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+
+      .desk {
+        width: 65px;
+        height: 65px;
+        background: #bdc3c7;
+        border: 2px solid #2c3e50;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+        user-select: none;
+        position: relative;
+        color: #2c3e50;
+        transition: opacity 0.3s;
+      }
+      .desk.penalty {
+        background: #e74c3c !important;
+        cursor: not-allowed;
+        opacity: 0.5;
+        filter: grayscale(1);
+        pointer-events: none;
+      }
+      .desk.disabled-desk {
+        opacity: 0.3;
+        filter: grayscale(1);
+        pointer-events: none;
+      }
+
+      /* GLOW EFFECT */
+      .correct-glow {
+        box-shadow: 0 0 20px 5px #2ecc71 !important;
+        animation: pulse-glow 1.5s infinite;
+        z-index: 100;
+      }
+      @keyframes pulse-glow {
+        0% {
+          box-shadow: 0 0 10px 2px #2ecc71;
+        }
+        50% {
+          box-shadow: 0 0 20px 8px #2ecc71;
+        }
+        100% {
+          box-shadow: 0 0 10px 2px #2ecc71;
+        }
+      }
+
+      .desk-number {
+        font-weight: bold;
+        font-size: 16px;
+        pointer-events: none;
+      }
+      .star-icon {
+        display: none;
+        position: absolute;
+        top: -20px;
+        right: -20px;
+        width: 50px;
+        height: 50px;
+        background: #f1c40f;
+        clip-path: polygon(
+          50% 0%,
+          61% 35%,
+          98% 35%,
+          68% 57%,
+          79% 91%,
+          50% 70%,
+          21% 91%,
+          32% 57%,
+          2% 35%,
+          39% 35%
+        );
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: bold;
+        color: black;
+        z-index: 10;
+        pointer-events: none;
+      }
+      #view2 .star-icon {
+        display: flex;
+      }
+
+      /* POWER-UP STYLES */
+      .power-up {
+        position: absolute;
+        top: -25px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 40px;
+        height: 40px;
+        background: #e67e22;
+        color: white;
+        border-radius: 50%;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: bold;
+        cursor: pointer;
+        animation: floatTop 2s infinite ease-in-out;
+        border: 2px solid white;
+        text-align: center;
+      }
+      @keyframes floatTop {
+        0% {
+          transform: translateX(-50%) translateY(0px);
+        }
+        50% {
+          transform: translateX(-50%) translateY(-10px);
+        }
+        100% {
+          transform: translateX(-50%) translateY(0px);
+        }
+      }
+
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+      }
+      .modal-content {
+        background: #ecf0f1;
+        padding: 30px;
+        border-radius: 15px;
+        width: 80%;
+        max-width: 600px;
+        text-align: center;
+        color: #2c3e50;
+      }
+      .word-btn {
+        padding: 10px 20px;
+        background: #3498db;
+        color: white;
+        border-radius: 5px;
+        cursor: pointer;
+        display: inline-block;
+        margin: 5px;
+        font-weight: bold;
+      }
+      .word-btn.disabled {
+        background: #95a5a6;
+        cursor: not-allowed;
+        opacity: 0.6;
+        pointer-events: none;
+      }
+      .answer-area {
+        min-height: 50px;
+        border: 2px dashed #2c3e50;
+        margin: 20px 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        font-size: 20px;
+        color: #2c3e50;
+      }
+      .delete-btn {
+        background-color: #e74c3c;
+        color: white;
+        border: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      #next-btn {
+        display: none;
+        background: #27ae60;
+      }
+      /* Sidebar Styles */
+      /* Container for both the classroom and the sidebar */
+      .view-content-wrapper {
+        display: flex;
+        flex-wrap: wrap; /* Allows the sidebar to drop down if screen is too narrow */
+        justify-content: center;
+        width: 100%;
+        max-width: 1200px;
+        gap: 20px;
+        padding: 10px;
+        box-sizing: border-box;
+      }
+
+      /* This targets the main content area where your desks are */
+      .view-content-wrapper > div:first-child {
+        flex: 1; /* Takes up remaining space */
+        min-width: 600px; /* Ensures desks don't get squished too small */
+      }
+
+      /* Sidebar Styles */
+      .leaderboard-sidebar {
+        width: 250px;
+        flex-shrink: 0; /* Forces it to stay 250px wide and NOT shrink */
+        background: #34495e;
+        padding: 15px;
+        color: white;
+        height: 100%; /* Spans the full height */
+        overflow-y: auto;
+        border-right: 2px solid #2c3e50;
+      }
+      .leaderboard-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px;
+        border-bottom: 1px solid #2c3e50;
+        font-weight: bold;
+      }
+      .winner-celebration {
+        text-align: center;
+        padding: 20px;
+        background: #fff9e6; /* Cute cream/yellow background */
+        border: 5px solid #f1c40f; /* Gold border */
+        border-radius: 25px;
+        animation: popIn 0.5s ease;
+      }
+
+      @keyframes popIn {
+        0% {
+          transform: scale(0.8);
+          opacity: 0;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .trophy-emoji {
+        font-size: 80px;
+        margin: 10px 0;
+      }
+      /* Card Container Styles */
+      /* Power-up Card styled to match the Classroom Container */
+      .powerup-card {
+        background: #ecf0f1; /* Same as classroom container */
+        padding: 20px;
+        border-radius: 10px; /* Same as classroom container */
+        border: 2px solid #34495e; /* Same as classroom container */
+        width: 100%;
+        max-width: 900px; /* Ensures it matches the width of the desk area */
+        margin: 10px auto;
+        color: #2c3e50;
+        box-sizing: border-box; /* Ensures padding doesn't break the layout */
+      }
+      /* Ensure the card container is visible when active */
+      #powerup-card-display {
+        display: none; /* Default state */
+        margin: 20px 0;
+        width: 100%;
+      }
+      /* Power-up Grid Layout */
+      /* Responsive grid - stacks on small screens, 2 columns on larger */
+      .powerup-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 15px;
+        margin-top: 20px;
+      }
+
+      .powerup-card-item {
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        border: 1px solid #ddd;
+        margin-bottom: 10px;
+      }
+
+      /* New Font Scaling */
+      .powerup-card-item h2 {
+        margin: 10px 0;
+        font-size: 24px;
+        color: #e67e22;
+      }
+
+      .powerup-card-item h3 {
+        margin: 5px 0;
+        font-size: 18px;
+        font-weight: 600;
+        color: #34495e;
+      }
+
+      .powerup-icon-display {
+        display: block;
+        font-size: 50px; /* Large center icon */
+        margin-bottom: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="header">
+        <button class="nav-btn" onclick="switchView('view1')">
+          Classroom Setup
+        </button>
+        <button class="nav-btn" onclick="switchView('view2')">
+          Activity Mode
+        </button>
+        <button
+          id="endGameBtn"
+          class="nav-btn"
+          style="background: #e74c3c; display: none"
+          onclick="openEndGameModal()"
+        >
+          End Game
+        </button>
+      </div>
+    </div>
+
+    <div id="view1" class="view active">
+      <div class="controls">
+        <label
+          >Slots:
+          <input type="number" id="slotCount" value="8" style="width: 50px"
+        /></label>
+        <label
+          >Fill:
+          <input type="number" id="fillCount" value="8" style="width: 50px"
+        /></label>
+        <button onclick="addRow()" class="nav-btn" style="padding: 5px 15px">
+          Add Row
+        </button>
+      </div>
+      <div id="classroom-container"><div id="classroom-wrapper"></div></div>
+    </div>
+
+    <div id="view2" class="view">
+      <div class="activity-layout">
+        <div class="leaderboard-sidebar">
+          <h3>LEADERBOARD</h3>
+          <div id="leaderboard-list"></div>
+        </div>
+
+        <div class="main-activity-area">
+          <div id="powerup-card-display">
+            <div class="powerup-card">
+              <div id="powerup-icon" style="font-size: 30px">
+                <h3 id="powerup-label" style="margin: 10px 0">
+                  🚀Power-up Mode
+                </h3>
+              </div>
+              <p id="powerup-desc" style="font-size: 18px; color: #555"></p>
+            </div>
+          </div>
+          <div id="word-pool-section">
+            <div id="question-content">
+              <div id="japanese-text" class="japanese-meaning"></div>
+              <div id="scrambled-container" class="scrambled-container"></div>
+            </div>
+          </div>
+          <div id="classroom-container-v2">
+            <div id="classroom-wrapper-v2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="wordModal" class="modal">
+      <div class="modal-content">
+        <h2 id="modal-desk-num">Desk #</h2>
+        <div
+          id="modal-japanese-text"
+          style="
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #2c3e50;
+          "
+        ></div>
+        <div id="answer-area" class="answer-area"></div>
+        <div id="word-pool-container"></div>
+        <div style="margin-top: 20px">
+          <button
+            id="submit-btn"
+            onclick="checkAnswer()"
+            class="nav-btn"
+            style="background: #27ae60"
+          >
+            Submit
+          </button>
+          <button id="next-btn" onclick="goToNextQuestion()" class="nav-btn">
+            Next Question
+          </button>
+          <button
+            onclick="restartAttempt()"
+            class="nav-btn"
+            style="background: #f39c12"
+          >
+            Restart
+          </button>
+          <button
+            onclick="closeModal()"
+            class="nav-btn"
+            style="background: #e74c3c"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="endGameModal" class="modal">
+      <div class="modal-content">
+        <div id="final-rankings"></div>
+        <button
+          class="nav-btn"
+          onclick="resetGame()"
+          style="background: #e67e22; margin-top: 20px"
+        >
+          Exit
+        </button>
+      </div>
+    </div>
+
+    <script>
+      // 1. Dictionaries and State
+      const powerUpDetails = {
+        "+10": {
+          icon: "➕10",
+          en: "Add 10 points to your score and deduct 10 points from a player.",
+          ja: "自分のスコアに10ポイント追加し、他のプレイヤーから10ポイント減らします。",
+        },
+        X2: {
+          icon: "❎2",
+          en: "Double your points and deduct half from a player.",
+          ja: "自分のポイントを2倍にし、他のプレイヤーのポイントを半分にします。",
+        },
+        Swap: {
+          icon: "🔄",
+          en: "Swap points with a player.",
+          ja: "他のプレイヤーとポイントを交換します。",
+        },
+        "+50": {
+          icon: "➕50",
+          en: "Add 50 points to your score and deduct 50 points from a player.",
+          ja: "自分のスコアに50ポイント追加し、他のプレイヤーから50ポイント減らします。",
+        },
+      };
+
+      const questions = [
+        {
+          japanese: "私は寿司が好きです",
+          scrambled: ["I", "sushi", "like"],
+          answer: "I like sushi",
+        },
+        {
+          japanese: "私はリンゴを食べます",
+          scrambled: ["I", "apple", "eat"],
+          answer: "I eat apple",
+        },
+        {
+          japanese: "彼女は幸せです",
+          scrambled: ["is", "she", "happy"],
+          answer: "She is happy",
+        },
+      ];
+
+      let currentQIndex = 0;
+      let activeDesk = null;
+      let currentAttempt = [];
+      let draggedDesk = null;
+
+      // --- POINT UPDATING FUNCTIONS ---
+      function updateDeskUI(deskElement) {
+        const starIcon = deskElement.querySelector(".star-icon");
+        if (starIcon) {
+          starIcon.innerText = deskElement.dataset.points;
+        }
+      }
+
+      function updateLeaderboard() {
+        const allDesks = Array.from(
+          document.querySelectorAll("#classroom-wrapper-v2 .desk")
+        );
+        const listContainer = document.getElementById("leaderboard-list");
+        if (!listContainer) return;
+
+        const sortedDesks = allDesks.sort(
+          (a, b) => parseInt(b.dataset.points) - parseInt(a.dataset.points)
+        );
+        listContainer.innerHTML = "";
+
+        sortedDesks.forEach((desk, index) => {
+          const num = desk.querySelector(".desk-number").innerText;
+          const pts = desk.dataset.points;
+          const item = document.createElement("div");
+          item.className = "leaderboard-item";
+          item.innerHTML = `<span>#${
+            index + 1
+          } Desk ${num}</span> <strong>${pts} pts</strong>`;
+          listContainer.appendChild(item);
+        });
+      }
+
+      // --- GAME LOGIC ---
+      document
+        .getElementById("classroom-wrapper-v2")
+        .addEventListener("click", (e) => {
+          const desk = e.target.closest(".desk");
+          if (desk) {
+            if (desk.classList.contains("disabled-desk")) return;
+            if (desk.querySelector(".power-up")) return;
+            openModal(desk);
+          }
+        });
+
+      function handleDragStart(e) {
+        draggedDesk = this;
+        e.dataTransfer.effectAllowed = "move";
+      }
+      function handleDragOver(e) {
+        e.preventDefault();
+      }
+
+      function handleDrop(e) {
+        e.preventDefault();
+        const targetSlot = e.currentTarget;
+        const targetDesk = targetSlot.querySelector(".desk");
+        const isCorrectDesk = draggedDesk.classList.contains("correct-glow");
+        const powerUp = targetDesk
+          ? targetDesk.querySelector(".power-up")
+          : null;
+
+        if (isCorrectDesk && powerUp) {
+          const type = powerUp.innerText;
+          let sourcePts = parseInt(draggedDesk.dataset.points) || 100;
+          let targetPts = targetDesk
+            ? parseInt(targetDesk.dataset.points) || 100
+            : 0;
+
+          if (type === "+10") {
+            sourcePts += 10;
+            targetPts = Math.max(0, targetPts - 10);
+          } else if (type === "+50") {
+            sourcePts += 50;
+            targetPts = Math.max(0, targetPts - 50);
+          } else if (type === "X2") {
+            sourcePts *= 2;
+            targetPts = Math.max(0, Math.floor(targetPts / 2));
+          } else if (type === "Swap") {
+            let temp = sourcePts;
+            sourcePts = targetPts;
+            targetPts = temp;
+          }
+
+          draggedDesk.dataset.points = sourcePts;
+          if (targetDesk) targetDesk.dataset.points = targetPts;
+
+          updateDeskUI(draggedDesk);
+          if (targetDesk) updateDeskUI(targetDesk);
+          updateLeaderboard();
+
+          const sourceSlot = draggedDesk.parentElement;
+          if (targetDesk) {
+            sourceSlot.appendChild(targetDesk);
+            targetSlot.appendChild(draggedDesk);
+          } else {
+            targetSlot.appendChild(draggedDesk);
+          }
+          alert(`Power-up ${type} activated! Points updated.`);
+
+          powerUp.remove();
+          restoreActivity();
+          return;
+        }
+
+        const sourceSlot = draggedDesk.parentElement;
+        if (
+          targetSlot.children.length > 0 &&
+          targetSlot.children[0] !== draggedDesk
+        ) {
+          const existingDesk = targetSlot.querySelector(".desk");
+          sourceSlot.appendChild(existingDesk);
+          targetSlot.appendChild(draggedDesk);
+          syncViews(sourceSlot, targetSlot);
+        } else if (targetSlot.children.length === 0) {
+          targetSlot.appendChild(draggedDesk);
+          syncViews(sourceSlot, targetSlot);
+        }
+        renumberDesks();
+      }
+
+      function syncViews(sSlot, tSlot) {
+        const allSlotsV1 = Array.from(
+          document.querySelectorAll("#classroom-wrapper .slot")
+        );
+        const allSlotsV2 = Array.from(
+          document.querySelectorAll("#classroom-wrapper-v2 .slot")
+        );
+        const sIdx = allSlotsV1.indexOf(sSlot);
+        const tIdx = allSlotsV1.indexOf(tSlot);
+        const v2Source = allSlotsV2[sIdx];
+        const v2Target = allSlotsV2[tIdx];
+        const v2Desk = v2Source.querySelector(".desk");
+        const v2Existing = v2Target.querySelector(".desk");
+        if (v2Desk) v2Target.appendChild(v2Desk);
+        if (v2Existing) v2Source.appendChild(v2Existing);
+      }
+
+      function renumberDesks() {
+        ["#classroom-wrapper", "#classroom-wrapper-v2"].forEach(
+          (containerId) => {
+            const rows = Array.from(
+              document.querySelectorAll(`${containerId} .row-container`)
+            ).reverse();
+            let counter = 1;
+            rows.forEach((row) => {
+              row.querySelectorAll(".desk").forEach((d) => {
+                d.querySelector(".desk-number").innerText = counter++;
+              });
+            });
+          }
+        );
+      }
+
+      function switchView(viewId) {
+        document
+          .querySelectorAll(".view")
+          .forEach((v) => v.classList.remove("active"));
+        document.getElementById(viewId).classList.add("active");
+        document.getElementById("endGameBtn").style.display =
+          viewId === "view2" ? "inline-block" : "none";
+      }
+
+      function addRow() {
+        const slots = parseInt(document.getElementById("slotCount").value);
+        const fill = parseInt(document.getElementById("fillCount").value);
+        const rowId = "row-" + Date.now();
+        const createDesk = () => {
+          const d = document.createElement("div");
+          d.className = "desk";
+          d.setAttribute("draggable", true);
+          d.dataset.points = "100";
+          d.innerHTML = `<span class="desk-number"></span><div class="star-icon">100</div>`;
+          d.addEventListener("dragstart", handleDragStart);
+          return d;
+        };
+        [
+          document.getElementById("classroom-wrapper"),
+          document.getElementById("classroom-wrapper-v2"),
+        ].forEach((w, idx) => {
+          const rCont = document.createElement("div");
+          rCont.className = "row-container";
+          const row = document.createElement("div");
+          row.className = "desk-row";
+          let currentPair;
+          for (let i = 0; i < slots; i++) {
+            if (i % 2 === 0) {
+              currentPair = document.createElement("div");
+              currentPair.className = "desk-pair";
+              row.appendChild(currentPair);
+            }
+            const s = document.createElement("div");
+            s.className = "slot";
+            s.addEventListener("dragover", handleDragOver);
+            s.addEventListener("drop", handleDrop);
+            if (i < fill) s.appendChild(createDesk());
+            currentPair.appendChild(s);
+          }
+          rCont.appendChild(row);
+          if (idx === 0) {
+            const del = document.createElement("button");
+            del.innerHTML = "&times;";
+            del.className = "delete-btn";
+            del.onclick = () => {
+              rCont.remove();
+              document.getElementById(rowId + "-v2")?.remove();
+              renumberDesks();
+            };
+            rCont.appendChild(del);
+            rCont.id = rowId;
+          } else {
+            rCont.id = rowId + "-v2";
+          }
+          w.prepend(rCont);
+        });
+        renumberDesks();
+      }
+
+      function updateTaskDisplay() {
+        const q = questions[currentQIndex];
+        document.getElementById("japanese-text").innerText = q.japanese;
+        const container = document.getElementById("scrambled-container");
+        container.innerHTML = "";
+        q.scrambled.forEach((word) => {
+          const div = document.createElement("div");
+          div.className = "scrambled-word";
+          div.innerText = `(${word})`;
+          container.appendChild(div);
+        });
+      }
+
+      function openModal(deskElement) {
+        if (deskElement.classList.contains("penalty")) {
+          alert("This desk is penalized!");
+          return;
+        }
+        activeDesk = deskElement;
+        document.getElementById("modal-desk-num").innerText =
+          "Desk #" + deskElement.querySelector(".desk-number").innerText;
+        document.getElementById("modal-japanese-text").innerText =
+          questions[currentQIndex].japanese;
+        document.getElementById("next-btn").style.display = "none";
+        document.getElementById("submit-btn").style.display = "inline-block";
+        currentAttempt = [];
+        renderPool();
+        document.getElementById("wordModal").style.display = "flex";
+      }
+
+      function renderPool() {
+        const pool = document.getElementById("word-pool-container");
+        pool.innerHTML = "";
+        questions[currentQIndex].scrambled.forEach((word) => {
+          const btn = document.createElement("div");
+          btn.className = "word-btn";
+          btn.innerText = word;
+          btn.onclick = () => {
+            btn.classList.add("disabled");
+            currentAttempt.push(word);
+            document.getElementById("answer-area").innerText =
+              currentAttempt.join(" ");
+          };
+          pool.appendChild(btn);
+        });
+      }
+
+      function checkAnswer() {
+        const userAttempt = currentAttempt.join(" ");
+        let pts = parseInt(activeDesk.dataset.points) || 100;
+        if (userAttempt === questions[currentQIndex].answer) {
+          alert("Correct! Please choose a power-up!");
+          activeDesk.classList.add("correct-glow");
+          spawnPowerUps(activeDesk);
+        } else {
+          alert("Wrong!");
+          activeDesk.dataset.points = Math.max(0, pts - 5);
+          activeDesk.classList.add("penalty");
+        }
+
+        updateDeskUI(activeDesk);
+        updateLeaderboard();
+
+        closeModal();
+        clearAnswerUI();
+      }
+
+      function spawnPowerUps(activeDeskElement) {
+        document.getElementById("question-content").style.display = "none";
+        document.getElementById("word-pool-section").style.display = "flex";
+        document.getElementById("powerup-card-display").style.display = "block";
+        const descElement = document.getElementById("powerup-desc");
+        const allSlots = Array.from(
+          document.querySelectorAll("#classroom-wrapper-v2 .slot")
+        );
+        const currentSlot = activeDeskElement.parentElement;
+        const currentIdx = allSlots.indexOf(currentSlot);
+        const rowSize = parseInt(document.getElementById("slotCount").value);
+        const col = currentIdx % rowSize;
+        const row = Math.floor(currentIdx / rowSize);
+        const neighborIndices = [
+          col > 0 ? currentIdx - 1 : -1,
+          col < rowSize - 1 ? currentIdx + 1 : -1,
+          row > 0 ? currentIdx - rowSize : -1,
+          row < Math.ceil(allSlots.length / rowSize) - 1
+            ? currentIdx + rowSize
+            : -1,
+        ].filter((i) => i !== -1);
+
+        let gridHTML = `<div class="powerup-grid">`;
+        neighborIndices.forEach((nIdx) => {
+          const neighborSlot = allSlots[nIdx];
+          const neighborDesk = neighborSlot.querySelector(".desk");
+          if (neighborDesk) {
+            const deskNum =
+              neighborDesk.querySelector(".desk-number").innerText;
+            const powerUps = ["+10", "X2", "Swap", "+50"];
+            const type = powerUps[Math.floor(Math.random() * powerUps.length)];
+
+            const div = document.createElement("div");
+            div.className = "power-up";
+            div.innerText = type;
+            div.onclick = (e) => {
+              e.stopPropagation();
+              let sPts = parseInt(activeDeskElement.dataset.points) || 100;
+              let nPts = parseInt(neighborDesk.dataset.points) || 100;
+              if (type === "+10") {
+                sPts += 10;
+                nPts -= 10;
+              } else if (type === "+50") {
+                sPts += 50;
+                nPts -= 50;
+              } else if (type === "X2") {
+                sPts *= 2;
+                nPts = Math.floor(nPts / 2);
+              } else if (type === "Swap") {
+                let t = sPts;
+                sPts = nPts;
+                nPts = t;
+              }
+              activeDeskElement.dataset.points = sPts;
+              neighborDesk.dataset.points = nPts;
+
+              alert(`Power-up ${type} activated!\n${powerUpDetails[type].en}`);
+
+              updateDeskUI(activeDeskElement);
+              updateDeskUI(neighborDesk);
+              updateLeaderboard();
+
+              div.remove();
+              restoreActivity();
+            };
+            neighborDesk.appendChild(div);
+
+            // Layout updated to your request: Icon(h3) -> Title(h2) -> Target(h2) -> Description(p)
+            const details = powerUpDetails[type];
+            gridHTML += `
+                <div class="powerup-card-item">
+                    <h1>${details.icon}</h1>
+                    <h2>Target（ターゲット）: ${deskNum}</h2>
+                    <p>${details.en}<br>${details.ja}</p>
+                </div>
+            `;
+          }
+        });
+        descElement.innerHTML = "<strong>Choose a power-up" + gridHTML;
+      }
+
+      function restoreActivity() {
+        document.getElementById("question-content").style.display = "block";
+        document.getElementById("powerup-card-display").style.display = "none";
+        document.querySelectorAll(".power-up").forEach((p) => p.remove());
+        document
+          .querySelectorAll(".desk")
+          .forEach((d) =>
+            d.classList.remove("disabled-desk", "correct-glow", "penalty")
+          );
+        currentQIndex = (currentQIndex + 1) % questions.length;
+        updateTaskDisplay();
+      }
+
+      function clearAnswerUI() {
+        currentAttempt = [];
+        document.getElementById("answer-area").innerText = "";
+      }
+      function closeModal() {
+        document.getElementById("wordModal").style.display = "none";
+      }
+      function openEndGameModal() {
+        const modal = document.getElementById("endGameModal");
+        const listContainer = document.getElementById("final-rankings");
+        listContainer.innerHTML = "";
+        const sortedDesks = Array.from(
+          document.querySelectorAll("#classroom-wrapper-v2 .desk")
+        ).sort(
+          (a, b) => parseInt(b.dataset.points) - parseInt(a.dataset.points)
+        );
+        if (sortedDesks.length > 0) {
+          const wNum = sortedDesks[0].querySelector(".desk-number").innerText;
+          const wPts = sortedDesks[0].dataset.points;
+          listContainer.innerHTML = `<h2>Winner: Desk #${wNum} (${wPts} pts)</h2>`;
+        }
+        modal.style.display = "flex";
+      }
+      function resetGame() {
+        document.querySelectorAll(".desk").forEach((desk) => {
+          desk.dataset.points = "100";
+          updateDeskUI(desk);
+        });
+        currentQIndex = 0;
+        updateTaskDisplay();
+        document.getElementById("endGameModal").style.display = "none";
+        updateLeaderboard();
+      }
+
+      // Initialize
+      updateTaskDisplay();
+    </script>
+  </body>
+</html>
